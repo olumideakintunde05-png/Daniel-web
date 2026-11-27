@@ -62,7 +62,7 @@ var VIEWS=[
 function(){var r=D.reviews;return[
  h('h2',{},'Reviews'),
  h('p',{class:'n'},'Copy your real reviews from Google exactly as written. Pick which set the site shows.'),
- box(fld(r,'mode','Show on site','sel',[['google','Google reviews (shows Google badge)'],['clients','Client testimonials']]),fld(r,'profileUrl','Your Google reviews link (adds a "Read all on Google" button)','text')),
+ box(fld(r,'mode','Show on site','sel',[['google','Google reviews (shows Google badge)'],['clients','Client testimonials']]),fld(r,'profileUrl','Your Google reviews link (shows a "View all reviews on Google" button under the reviews)','text')),
  h('h2',{},'Google reviews'),
  list(r.items,[['author','Name on the review','text'],['rating','Stars (1-5)','num'],['text','Review text','area'],['when','When (e.g. 2 months ago)','text'],['pin','Highlight this review','bool'],['hidden','Hide from site','bool']],function(i){return i.author+' '+'★'.repeat(i.rating||0)},function(){return{author:'',rating:5,text:'',when:'',pin:false,hidden:false}}),
  h('h2',{},'Client testimonials'),

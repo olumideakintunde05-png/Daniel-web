@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Admin — Akintunde Daniel Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#050505;--c:#0e0e0e;--o:#ff5200;--t:#f4f2ef;--m:#8d8a86;--b:rgba(255,255,255,.1)}
+body{font-family:Manrope,system-ui,sans-serif;background:var(--bg);color:var(--t);font-size:14px;padding-bottom:80px}
+button{font-family:inherit;cursor:pointer}
+.top{position:sticky;top:0;z-index:10;background:rgba(5,5,5,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--b);padding:10px 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.top h1{font-size:15px;flex:1;min-width:140px}.top h1 span{color:var(--o)}
+.bt{border:1px solid var(--b);background:#161616;color:var(--t);padding:9px 14px;border-radius:99px;font-size:12px;font-weight:700}
+.bt.pr{background:var(--o);border-color:var(--o);color:#fff}.bt.dg{color:#ff6b6b}
+.bt.dirty{box-shadow:0 0 0 3px rgba(255,82,0,.35)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:12px 14px;scrollbar-width:none;border-bottom:1px solid var(--b)}.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;padding:8px 14px;border-radius:99px;border:1px solid var(--b);background:transparent;color:var(--m);font-weight:600;font-size:12px}
+.tabs button.on{background:var(--o);border-color:var(--o);color:#fff}
+.pn{max-width:760px;margin:0 auto;padding:16px 14px;display:grid;gap:14px}
+.pn h2{font-size:17px}.pn p.n{color:var(--m);font-size:12px;line-height:1.5}
+label{display:grid;gap:5px;font-size:11px;font-weight:700;color:var(--m);text-transform:uppercase;letter-spacing:.06em}
+input,textarea,select{width:100%;background:#141414;border:1px solid var(--b);color:var(--t);border-radius:10px;padding:11px 12px;font:inherit;font-size:14px;text-transform:none;letter-spacing:0;font-weight:500}
+input:focus,textarea:focus,select:focus{outline:0;border-color:var(--o)}
+label.ck{display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:13px;color:var(--t)}label.ck input{width:auto}
+.box,.it{background:linear-gradient(160deg,rgba(255,82,0,.08),transparent 60%),var(--c);border:1px solid var(--b);border-radius:14px;padding:14px;display:grid;gap:12px}
+.list{display:grid;gap:10px}
+.it>summary{cursor:pointer;font-weight:700;font-size:13px;list-style:none;margin:-2px 0}.it[open]>summary{color:var(--o)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.lg{min-height:100vh;display:grid;place-items:center;padding:20px}.lg form{width:100%;max-width:360px;display:grid;gap:12px}
+.lg h1{font-size:22px}.er{color:#ff6b6b;font-size:12px;min-height:16px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1d1d1d;border:1px solid var(--o);padding:12px 18px;border-radius:12px;font-size:13px;opacity:0;pointer-events:none;transition:.3s;z-index:50;max-width:90%}#toast.on{opacity:1}
+.ld{display:grid;gap:6px;font-size:13px}.ld b{font-size:14px}.ld small{color:var(--m)}
+</style></head><body><div id="app"></div><div id="toast"></div>
+<script src="defaults.js"></script>
+<script>
+var DEF=window.PF_DEFAULTS,B='https://www.gstatic.com/firebasejs/10.12.2/',D,db,fs,au,auth,isDirty=false,tab=0;
+function $(s){return document.querySelector(s)}
+function cl(o){return JSON.parse(JSON.stringify(o))}
+function h(t,a){var e=document.createElement(t),c=[].slice.call(arguments,2);for(var k in a||{}){if(k=='class')e.className=a[k];else if(k.indexOf('on')==0)e[k]=a[k];else e.setAttribute(k,a[k])}
+  (function f(x){x.forEach(function(y){if(Array.isArray(y))f(y);else if(y!=null)e.append(y.nodeType?y:document.createTextNode(y))})})(c);return e}
+function toast(m){var t=$('#toast');t.textContent=m;t.className='on';clearTimeout(toast.t);toast.t=setTimeout(function(){t.className=''},3200)}
+function dirty(){isDirty=true;var b=$('#pub');if(b)b.classList.add('dirty')}
+function btn(t,f,c){return h('button',{class:'bt '+(c||''),type:'button',onclick:f},t)}
+function fld(o,k,label,kind,opts){var el;
+  if(kind=='bool'){el=h('input',{type:'checkbox',onchange:function(){o[k]=el.checked;dirty()}});el.checked=!!o[k];return h('label',{class:'ck'},el,label)}
+  if(kind=='area'){el=h('textarea',{rows:5,oninput:function(){o[k]=el.value;dirty()}});el.value=o[k]||''}
+  else if(kind=='sel'){el=h('select',{onchange:function(){o[k]=/^-?\d+$/.test(el.value)?+el.value:el.value;dirty()}},opts.map(function(p){return h('option',{value:p[0]},p[1])}));el.value=o[k]}
+  else{el=h('input',{type:kind=='num'?'number':'text',oninput:function(){o[k]=kind=='num'?+el.value:el.value;dirty()}});el.value=o[k]==null?'':o[k]}
+  return h('label',{},label,el)}
+function list(arr,fields,title,mk){var w=h('div',{class:'list'});
+  function mv(i,d){var j=i+d;if(j<0||j>=arr.length)return;var x=arr[i];arr[i]=arr[j];arr[j]=x;dirty();draw(j)}
+  function draw(open){w.innerHTML='';arr.forEach(function(it,i){var d=h('details',{class:'it'},h('summary',{},(i+1)+'. '+(title(it)||'(empty)')),
+    fields.map(function(f){return fld(it,f[0],f[1],f[2],f[3])}),
+    h('div',{class:'row'},btn('↑',function(){mv(i,-1)}),btn('↓',function(){mv(i,1)}),btn('Delete',function(){if(confirm('Delete this item?')){arr.splice(i,1);dirty();draw()}},'dg')));
+    if(i===open)d.open=true;w.append(d)});
+    w.append(btn('+ Add',function(){arr.push(mk());dirty();draw(arr.length-1)},'pr'))}
+  draw();return w}
+function box(){return h.apply(null,['div',{class:'box'}].concat([].slice.call(arguments)))}
+
+/* ---------- TABS ---------- */
+var TABS=['Reviews','Projects','Services','Automation','Process & FAQ','Page text','Contact','Leads','Backup'];
+var VIEWS=[
+function(){var r=D.reviews;return[
+ h('h2',{},'Reviews'),
+ h('p',{class:'n'},'Copy your real reviews from Google exactly as written. Pick which set the site shows.'),
+ box(fld(r,'mode','Show on site','sel',[['google','Google reviews (shows Google badge)'],['clients','Client testimonials']]),fld(r,'profileUrl','Your Google reviews link (adds a "Read all on Google" button)','text')),
+ h('h2',{},'Google reviews'),
+ list(r.items,[['author','Name on the review','text'],['rating','Stars (1-5)','num'],['text','Review text','area'],['when','When (e.g. 2 months ago)','text'],['pin','Highlight this review','bool'],['hidden','Hide from site','bool']],function(i){return i.author+' '+'★'.repeat(i.rating||0)},function(){return{author:'',rating:5,text:'',when:'',pin:false,hidden:false}}),
+ h('h2',{},'Client testimonials'),
+ list(r.clients,[['author','Name','text'],['role','Role · City','text'],['rating','Stars (1-5)','num'],['text','Testimonial','area']],function(i){return i.author},function(){return{author:'',role:'',rating:5,text:''}})]},
+function(){return[h('h2',{},'Projects'),h('p',{class:'n'},'Video: paste a YouTube link, a Google Drive share link, or a file name like vid1.mp4 uploaded next to index.html.'),
+ list(D.projects,[['title','Title','text'],['desc','Description','area'],['tags','Tags (comma separated)','text'],['result','Result (e.g. +250% bookings)','text'],['video','Video link or file','text'],['link','"View project" button link (optional)','text']],function(i){return i.title},function(){return{title:'',desc:'',tags:'',result:'',video:'',link:''}})]},
+function(){return[h('h2',{},'Services'),list(D.services,[['title','Title','text'],['desc','Description','area'],['line','Short orange line','text'],['icon','Picture','sel',[[0,'Browser </>'],[1,'Devices'],[2,'Cursor']]]],function(i){return i.title},function(){return{title:'',desc:'',line:'',icon:0}})]},
+function(){var A=D.automation;return[h('h2',{},'Automation section'),h('p',{class:'n'},'The section that explains what your automations do for clients.'),box(fld(A,'title','Heading','text'),fld(A,'text','Paragraph','area'),fld(A,'bar','Bottom banner text','text'),fld(A,'demoUrl','Demo link (visitors click it to see your automation in action)','text'),fld(A,'demoLabel','Demo button text','text')),list(A.items,[['title','Title','text'],['desc','Description','area'],['line','Short orange line','text'],['icon','Picture','sel',[[3,'Star (reviews)'],[4,'Loop (win-back)'],[6,'Message (replies)'],[5,'Chart (reports)'],[0,'Browser </>'],[1,'Devices'],[2,'Cursor']]]],function(i){return i.title},function(){return{title:'',desc:'',line:'',icon:3}})]},
+function(){return[h('h2',{},'Process steps'),list(D.process,[['title','Title','text'],['text','Text','area']],function(i){return i.title},function(){return{title:'',text:''}}),
+ h('h2',{},'FAQ'),list(D.faq,[['q','Question','text'],['a','Answer','area']],function(i){return i.q},function(){return{q:'',a:''}})]},
+function(){return[h('h2',{},'Hero'),box(fld(D.hero,'title','Heading (light text)','text'),fld(D.hero,'accent','Heading (bold italic)','text'),fld(D.hero,'text','Paragraph','area'),fld(D.hero,'available','Show "Available for work"','bool')),
+ h('h2',{},'Numbers'),list(D.stats,[['n','Number','text'],['l','Label','text']],function(i){return i.n+' '+i.l},function(){return{n:'',l:''}}),
+ h('h2',{},'About me'),box(fld(D.about,'name','Name','text'),fld(D.about,'role','Role','text'),fld(D.about,'bio','Bio (blank line = new paragraph)','area'),fld(D.about,'stack','Tech stack (comma separated)','text')),
+ list(D.about.results,[['t','Project','text'],['r','Result','text']],function(i){return i.t},function(){return{t:'',r:''}}),
+ h('h2',{},'Call-to-action banner'),box(fld(D.cta,'title','Heading','text'),fld(D.cta,'text','Text','area'))]},
+function(){var c=D.contact;return[h('h2',{},'Contact & links'),h('p',{class:'n'},'WhatsApp numbers: digits only with country code, e.g. 2347034352292.'),box(fld(c,'wa1','WhatsApp 1','text'),fld(c,'wa2','WhatsApp 2','text'),fld(c,'email','Email','text'),fld(c,'instagram','Instagram link','text'),fld(c,'youtube','YouTube link','text'),fld(c,'x','X (Twitter) link','text'))]},
+function(){var w=h('div',{class:'list'},h('p',{class:'n'},'Loading…'));
+ fs.getDocs(fs.query(fs.collection(db,'leads'),fs.orderBy('createdAt','desc'))).then(function(s){w.innerHTML='';
+  if(s.empty)w.append(h('p',{class:'n'},'No enquiries yet. They appear here when someone uses the form on your site.'));
+  s.forEach(function(d){var x=d.data(),st=h('select',{onchange:function(){fs.updateDoc(d.ref,{status:st.value}).then(function(){toast('Updated')})}},['new','contacted','won'].map(function(o){return h('option',{value:o},o)}));st.value=x.status||'new';
+   var ph=(x.phone||'').replace(/[^\d]/g,'');
+   w.append(h('div',{class:'box ld'},h('b',{},x.name),h('span',{},[x.phone,x.email].filter(Boolean).join(' · ')),h('span',{},x.message||''),h('small',{},x.createdAt&&x.createdAt.toDate?x.createdAt.toDate().toLocaleString():''),
+    h('div',{class:'row'},st,ph?h('a',{class:'bt',href:'https://wa.me/'+ph,target:'_blank'},'WhatsApp'):'',x.email?h('a',{class:'bt',href:'mailto:'+x.email},'Email'):'',btn('Delete',function(){if(confirm('Delete this lead?'))fs.deleteDoc(d.ref).then(function(){switchTab(7)})},'dg'))))})
+ }).catch(function(e){w.innerHTML='';w.append(h('p',{class:'er'},'Could not load leads ('+e.code+'). Check your Firestore rules from the Returnly setup.'))});
+ return[h('h2',{},'Leads'),w]},
+function(){var f=h('input',{type:'file',accept:'.json',onchange:function(){var r=new FileReader();r.onload=function(){try{D=Object.assign(cl(DEF),JSON.parse(r.result));dirty();switchTab(8);toast('Imported. Press Publish to go live.')}catch(e){toast('Not a valid backup file')}};r.readAsText(f.files[0])}});
+ return[h('h2',{},'Backup'),box(btn('Download backup (.json)',function(){var a=h('a',{href:URL.createObjectURL(new Blob([JSON.stringify(D,null,2)],{type:'application/json'})),download:'portfolio-backup.json'});document.body.append(a);a.click();a.remove()},'pr'),h('label',{},'Restore from a backup file',f),btn('Reset everything to the starting content',function(){if(confirm('Reset all content to defaults? (Not published until you press Publish.)')){D=cl(DEF);dirty();switchTab(8)}},'dg'))]}];
+
+/* ---------- SHELL ---------- */
+function merge(s){var o=cl(DEF);Object.keys(s||{}).forEach(function(k){o[k]=(o[k]&&typeof o[k]=='object'&&!Array.isArray(o[k]))?Object.assign(o[k],s[k]):s[k]});return o}
+function switchTab(i){tab=i;var p=$('#pn');p.innerHTML='';[].concat(VIEWS[i]()).forEach(function(x){p.append(x)});[].forEach.call(document.querySelectorAll('.tabs button'),function(b,j){b.className=j==i?'on':''})}
+function publish(){var b=$('#pub');b.disabled=true;b.textContent='Publishing…';
+  fs.setDoc(fs.doc(db,'content','portfolio'),{data:JSON.stringify(D),updated:Date.now()}).then(function(){isDirty=false;b.classList.remove('dirty');toast('Published. Your site is updated.')}).catch(function(e){toast('Failed: '+(e.code||e.message)+'. Check Firestore rules / login.')}).then(function(){b.disabled=false;b.textContent='Publish'})}
+function shell(){var a=$('#app');a.innerHTML='';
+  a.append(h('div',{class:'top'},h('h1',{},'Admin · ',h('span',{},'Akintunde Daniel Studio')),
+   btn('Preview',function(){try{localStorage.setItem('pf_draft',JSON.stringify(D))}catch(e){}window.open('index.html?preview=1','_blank')}),
+   h('button',{class:'bt pr',id:'pub',type:'button',onclick:publish},'Publish'),btn('Log out',function(){au.signOut(auth)})),
+   h('div',{class:'tabs'},TABS.map(function(t,i){return h('button',{type:'button',onclick:function(){switchTab(i)}},t)})),h('div',{class:'pn',id:'pn'}));
+  switchTab(tab)}
+function login(msg){var a=$('#app');a.innerHTML='';var em=h('input',{type:'email',autocomplete:'username',required:'',value:window.PF_ADMIN}),pw=h('input',{type:'password',autocomplete:'current-password',required:''}),er=h('div',{class:'er'},msg||'');
+  a.append(h('div',{class:'lg'},h('form',{onsubmit:function(e){e.preventDefault();er.textContent='';au.signInWithEmailAndPassword(auth,em.value,pw.value).catch(function(x){er.textContent=x.code=='auth/unauthorized-domain'?'Add this website domain in Firebase > Authentication > Settings > Authorized domains.':'Wrong email or password.'})}},h('h1',{},'Admin login'),h('label',{},'Email',em),h('label',{},'Password',pw),er,h('button',{class:'bt pr',type:'submit'},'Sign in'))))}
+function start(){fs.getDoc(fs.doc(db,'content','portfolio')).then(function(s){var d=null;if(s.exists()){try{d=JSON.parse(s.data().data)}catch(e){}}D=merge(d);shell()}).catch(function(){D=cl(DEF);shell();toast('Could not load saved content — check your connection.')})}
+window.onbeforeunload=function(){return isDirty?'You have unpublished changes.':undefined};
+login('Loading…');
+Promise.all([import(B+'firebase-app.js'),import(B+'firebase-firestore.js'),import(B+'firebase-auth.js')]).then(function(m){
+  var app=m[0].initializeApp(window.PF_FB);fs=m[1];au=m[2];db=fs.getFirestore(app);auth=au.getAuth(app);
+  au.onAuthStateChanged(auth,function(u){if(u&&u.email===window.PF_ADMIN)start();else{if(u)au.signOut(auth);login()}})
+}).catch(function(){login('Could not load Firebase. Check your internet connection.')});
+</script></body></html>

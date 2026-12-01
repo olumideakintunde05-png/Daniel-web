@@ -42,6 +42,8 @@ items:[
 {title:"Website + automation",desc:"A custom mobile-first site with booking or order forms that feed your follow-up.",line:"One system, end to end",icon:0}],
 bar:"Get a website that brings customers back on its own.",demoUrl:"",demoLabel:"View automation demo"},
 cta:{title:"Your vision, my expertise. Let's create something exceptional.",text:"Ready to start? Message me and let's shape your next big project."},
+clients:{title:"These companies trust us",text:"Businesses and brands I have built websites and automations for.",titleColor:"",textColor:"",bg:"",items:[]},
+cloudinary:{cloud:"",preset:""},
 contact:{wa1:"2347034352292",wa2:"2349056604227",email:"olumideakintunde05@gmail.com",instagram:"https://www.instagram.com/akintunde_daniel_studio",youtube:"https://www.youtube.com/@uFX-O",x:""},
 reviews:{mode:"clients",profileUrl:"",items:[],
 clients:[
